@@ -1,0 +1,6 @@
+.DS_Store
+*.log
+verify*.png
+dom.html
+_cdp.mjs
+node_modules/

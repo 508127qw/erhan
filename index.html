@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>淮海战役 · 兵棋推演</title>
+<style>
+  :root {
+    --pla: #b03a2e;
+    --kmt: #2f5d9e;
+    --panel: rgba(20,18,14,.88);
+    --panel-border: #4a4236;
+    --text: #e8e2d2;
+    --text-dim: #b8b0a0;
+    --accent: #e0c060;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1c1a16; font-family: "PingFang SC","Microsoft YaHei",sans-serif; }
+  #map { position: absolute; inset: 0; display: block; cursor: grab; }
+  #map.dragging { cursor: grabbing; }
+
+  /* 顶部 HUD */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; height: 52px;
+    display: flex; align-items: center; gap: 18px; padding: 0 16px;
+    background: var(--panel); border-bottom: 1px solid var(--panel-border);
+    color: var(--text); user-select: none; z-index: 10;
+  }
+  #hud .title { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+  #hud .title small { font-weight: 400; font-size: 12px; color: var(--text-dim); margin-left: 6px; }
+  #hud .spacer { flex: 1; }
+  #hud .turn { font-size: 14px; color: var(--accent); font-weight: 700; }
+  #hud .phase { font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 5px; }
+  #hud .phase.pla { background: var(--pla); color: #fff; }
+  #hud .phase.kmt { background: var(--kmt); color: #fff; }
+  #hud .support { font-size: 12.5px; color: var(--text-dim); }
+  #hud .support b { color: var(--accent); font-size: 14px; }
+  .btn {
+    padding: 7px 16px; border-radius: 6px; border: 1px solid var(--panel-border);
+    background: #2a2620; color: var(--text); font-size: 14px; cursor: pointer;
+    font-family: inherit; transition: background .12s;
+  }
+  .btn:hover { background: #38322a; }
+  .btn.primary { background: #4a3a22; border-color: #6a5533; color: #ffe9b0; font-weight: 700; }
+  .btn.primary:hover { background: #5a4a2c; }
+  .btn.danger { background: #4a2020; border-color: #7a3530; color: #ffd0c8; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* 右侧选中单位面板 */
+  #panel {
+    position: absolute; top: 64px; right: 14px; width: 260px;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px;
+    color: var(--text); padding: 14px; z-index: 9; display: none; user-select: none;
+    max-height: calc(100% - 260px); overflow: auto;
+  }
+  #panel .pname { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  #panel .pcmd { font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
+  #panel .row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  #panel .row b { color: var(--accent); }
+  #panel .section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #3a342a; }
+  #panel .section h4 { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+  #panel .stat { display: inline-flex; align-items: baseline; margin-right: 14px; }
+  #panel .stat .n { font-size: 20px; font-weight: 700; }
+  #panel .stat .l { font-size: 11px; color: var(--text-dim); margin-left: 3px; }
+  #panel .hint { font-size: 11px; color: var(--text-dim); margin-top: 10px; line-height: 1.5; }
+
+  /* 战报 */
+  #log {
+    position: absolute; left: 14px; bottom: 14px; width: 330px; height: 180px;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px;
+    color: var(--text); padding: 10px 12px; z-index: 9; overflow: auto;
+    font-size: 12px; line-height: 1.6; user-select: none;
+  }
+  #log .t { color: var(--accent); }
+  #log::-webkit-scrollbar { width: 6px; }
+  #log::-webkit-scrollbar-thumb { background: #4a4236; border-radius: 3px; }
+
+  /* 战斗面板（居中浮层） */
+  #combat {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 360px; background: var(--panel); border: 1px solid #6a5533; border-radius: 12px;
+    color: var(--text); padding: 18px 20px; z-index: 20; display: none; box-shadow: 0 12px 40px rgba(0,0,0,.6);
+  }
+  #combat h3 { font-size: 16px; margin-bottom: 4px; }
+  #combat .sub { font-size: 12px; color: var(--text-dim); margin-bottom: 12px; }
+  #combat .odds { font-size: 13px; margin: 10px 0; }
+  #combat .odds b { color: var(--accent); font-size: 20px; margin: 0 4px; }
+  #combat .odds .col { display: inline-block; padding: 2px 10px; background: #3a2c18; border-radius: 5px; color: #ffe9b0; font-weight: 700; }
+  #combat .supportRow { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; }
+  #combat .supportRow input { width: 18px; height: 18px; accent-color: #e0c060; }
+  #combat .btns { display: flex; gap: 10px; margin-top: 14px; }
+  #combat .btns .btn { flex: 1; text-align: center; }
+  #combat .who { font-size: 13px; line-height: 1.5; margin-bottom: 8px; }
+  #combat .who .a { color: #ffb0a0; }
+  #combat .who .d { color: #a0c0ff; }
+
+  /* 胜利浮层 */
+  #victory {
+    position: absolute; inset: 0; background: rgba(10,9,7,.78); z-index: 30;
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    color: var(--text); text-align: center;
+  }
+  #victory .big { font-size: 34px; font-weight: 800; letter-spacing: 4px; margin-bottom: 12px; }
+  #victory .detail { font-size: 15px; color: var(--text-dim); max-width: 460px; line-height: 1.7; margin-bottom: 24px; }
+  #victory.pla .big { color: var(--pla); }
+  #victory.kmt .big { color: var(--kmt); }
+
+  @media (max-width: 720px) {
+    #panel { width: 220px; }
+    #log { width: 250px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div id="hud">
+  <div class="title">淮海战役<span>·</span>兵棋推演<small>1948.11.06 — 1949.01.09</small></div>
+  <div class="spacer"></div>
+  <div class="turn" id="turn">第 1 回合</div>
+  <div class="phase pla" id="phase">解放军行动</div>
+  <div class="support" id="support">支援 <b>5</b></div>
+  <button class="btn primary" id="endBtn">结束行动阶段</button>
+</div>
+
+<div id="panel"></div>
+<div id="log"></div>
+
+<div id="combat">
+  <h3>战斗预判</h3>
+  <div class="sub" id="cWho"></div>
+  <div class="who"><span class="a" id="cAtk"></span> → <span class="d" id="cDef"></span></div>
+  <div class="odds">战力 <b id="cOdds"></b> 列 <span class="col" id="cColumn"></span></div>
+  <label class="supportRow" id="cSupportRow">
+    <input type="checkbox" id="cSupport"> 使用支援火力（+40% 攻击力，剩余 <b id="cSupportLeft"></b> 次）
+  </label>
+  <div class="btns">
+    <button class="btn" id="cCancel">取消</button>
+    <button class="btn danger" id="cRoll">掷骰攻击</button>
+  </div>
+</div>
+
+<div id="victory">
+  <div class="big" id="vTitle"></div>
+  <div class="detail" id="vDetail"></div>
+  <button class="btn primary" id="vRestart">重新开始</button>
+</div>
+
+<script src="game.js"></script>
+<script>
+(function () {
+  const G = window.HUAIHAI;
+  const canvas = document.getElementById('map');
+  const ctx = canvas.getContext('2d');
+  const HEX = G.HEX, COLS = G.COLS, ROWS = G.ROWS, SQRT3 = G.SQRT3;
+  const K = (c, r) => c + ',' + r;
+
+  let state = G.newGame();
+  let scale = 1, ox = 0, oy = 0;
+  let dpr = Math.max(1, window.devicePixelRatio || 1);
+  let dragUnit = null, panning = null, stackPick = { key: null, idx: 0 };
+
+  const COLORS = {
+    plain: '#e9e3cf', hill: '#c9b48f', marsh: '#b9d19b', water: '#8fb8cc',
+    river: '#5b8fb0', rail: '#4a3a2a', road: '#b08968', bridge: '#7a4a1d',
+    border: '#d8d0bc'
+  };
+
+  // ---------- 相机 ----------
+  function mapBounds() { return { w: HEX * SQRT3 * (COLS + 0.5), h: HEX * 1.5 * ROWS }; }
+  function resize() {
+    dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    draw();
+  }
+  function fit() {
+    const b = mapBounds();
+    const s = Math.min(window.innerWidth / b.w, window.innerHeight / b.h) * 0.9;
+    scale = s;
+    ox = (window.innerWidth - b.w * s) / 2;
+    oy = (window.innerHeight - b.h * s) / 2;
+  }
+  function worldToScreen(wx, wy) { return [wx * scale + ox, wy * scale + oy]; }
+  function screenToWorld(sx, sy) { return [(sx - ox) / scale, (sy - oy) / scale]; }
+
+  // ---------- 单位堆叠 ----------
+  function aliveUnits() { return state.units.filter(u => !u.destroyed); }
+  function unitStacks() {
+    const m = new Map();
+    for (const u of aliveUnits()) {
+      const k = K(u.c, u.r);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(u);
+    }
+    return m;
+  }
+  function unitSize() { return HEX * 0.95; }
+  function stackOffset(i, n, s) {
+    if (n <= 1) return { dx: 0, dy: 0 };
+    const r = s * 0.32;
+    const a = -Math.PI / 2 + i * (2 * Math.PI / n);
+    return { dx: r * Math.cos(a), dy: r * Math.sin(a) };
+  }
+  function hitTest(mx, my) {
+    const stacks = unitStacks();
+    const us = unitSize() * scale;
+    for (const [k, list] of stacks) {
+      const [c, r] = k.split(',').map(Number);
+      const p = G.hexCenter(c, r);
+      for (let i = 0; i < list.length; i++) {
+        const off = stackOffset(i, list.length, us);
+        const [sx, sy] = worldToScreen(p.x + off.dx, p.y + off.dy);
+        if (Math.abs(mx - sx) <= us / 2 && Math.abs(my - sy) <= us / 2) return list[i];
+      }
+    }
+    return null;
+  }
+  function hexHit(mx, my) {
+    const [wx, wy] = screenToWorld(mx, my);
+    const c = Math.round(wx / (HEX * SQRT3));
+    const r = Math.round(wy / (HEX * 1.5));
+    // 邻近精修
+    let best = null, bd = 1e9;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const cc = c + dc, rr = r + dr;
+      if (!G.inMap(cc, rr)) continue;
+      const p = G.hexCenter(cc, rr);
+      const [sx, sy] = worldToScreen(p.x, p.y);
+      const d = Math.hypot(mx - sx, my - sy);
+      if (d < bd) { bd = d; best = { c: cc, r: rr }; }
+    }
+    return best;
+  }
+
+  // ---------- 绘制 ----------
+  function draw() {
+    const W = window.innerWidth, H = window.innerHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#1c1a16';
+    ctx.fillRect(0, 0, W, H);
+
+    const vx0 = (0 - ox) / scale, vy0 = (0 - oy) / scale;
+    const vx1 = (W - ox) / scale, vy1 = (H - oy) / scale;
+    const c0 = Math.max(0, Math.floor(vx0 / (HEX * SQRT3) - 1));
+    const c1 = Math.min(COLS - 1, Math.ceil(vx1 / (HEX * SQRT3) + 1));
+    const r0 = Math.max(0, Math.floor(vy0 / (HEX * 1.5) - 1));
+    const r1 = Math.min(ROWS - 1, Math.ceil(vy1 / (HEX * 1.5) + 1));
+
+    // 1. 地形
+    ctx.lineWidth = 1 / scale;
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const p = G.hexCenter(c, r);
+        const [sx, sy] = worldToScreen(p.x, p.y);
+        ctx.fillStyle = COLORS[G.terrainAt(c, r)] || COLORS.plain;
+        ctx.strokeStyle = COLORS.border;
+        ctx.beginPath();
+        const pts = G.hexCorners(sx, sy, HEX * scale);
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < 6; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // 2. 河流
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = COLORS.river;
+    ctx.lineWidth = Math.max(2.2, 4 * scale);
+    drawPaths(G.RIVERS);
+
+    // 3. 铁路 + 枕木
+    ctx.strokeStyle = COLORS.rail;
+    ctx.lineWidth = Math.max(1.4, 2.4 * scale);
+    drawPaths(G.RAILS);
+    ctx.strokeStyle = '#e9e3cf';
+    ctx.lineWidth = Math.max(0.8, 1.1 * scale);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (!G.isRail(c, r)) continue;
+      const p = G.hexCenter(c, r);
+      const [sx, sy] = worldToScreen(p.x, p.y);
+      const s = HEX * scale;
+      ctx.beginPath();
+      ctx.moveTo(sx - s * 0.35, sy - s * 0.35); ctx.lineTo(sx + s * 0.35, sy + s * 0.35);
+      ctx.moveTo(sx - s * 0.35, sy + s * 0.35); ctx.lineTo(sx + s * 0.35, sy - s * 0.35);
+      ctx.stroke();
+    }
+
+    // 4. 公路
+    ctx.strokeStyle = COLORS.road;
+    ctx.lineWidth = Math.max(1.2, 2 * scale);
+    ctx.setLineDash([3 * scale, 3 * scale]);
+    drawPaths(G.ROADS);
+    ctx.setLineDash([]);
+
+    // 5. 桥梁
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (!G.isBridge(c, r)) continue;
+      const p = G.hexCenter(c, r);
+      const [sx, sy] = worldToScreen(p.x, p.y);
+      ctx.fillStyle = COLORS.bridge;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(1.6, HEX * scale * 0.18), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 6. 城镇
+    for (const ct of G.cities) {
+      if (ct.c < c0 || ct.c > c1 || ct.r < r0 || ct.r > r1) continue;
+      const p = G.hexCenter(ct.c, ct.r);
+      const [sx, sy] = worldToScreen(p.x, p.y);
+      const s = HEX * scale;
+      const dotR = ct.tier === 1 ? Math.max(2.4, s * 0.34) : ct.tier === 2 ? Math.max(2, s * 0.28) : Math.max(1.6, s * 0.22);
+      ctx.fillStyle = ct.tier === 1 ? '#7a2419' : ct.tier === 2 ? '#5a4636' : '#8a7a60';
+      ctx.beginPath(); ctx.arc(sx, sy, dotR, 0, Math.PI * 2); ctx.fill();
+      const show = ct.tier === 1 || (ct.tier === 2 && scale >= 0.55) || (ct.tier === 3 && scale >= 1.0);
+      if (show) {
+        const fs = ct.tier === 1 ? Math.max(9, 13 * scale) : ct.tier === 2 ? Math.max(8, 11 * scale) : Math.max(7, 9.5 * scale);
+        ctx.font = (ct.tier === 1 ? '700 ' : '') + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(233,227,207,.85)';
+        ctx.strokeText(ct.name, sx, sy - dotR - 2);
+        ctx.fillStyle = '#3a3226';
+        ctx.fillText(ct.name, sx, sy - dotR - 2);
+      }
+    }
+
+    // 6.5 防御工事
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (!G.isFort(c, r)) continue;
+      const p = G.hexCenter(c, r);
+      const [sx, sy] = worldToScreen(p.x, p.y);
+      const s = HEX * scale;
+      const rf = Math.max(1.8, s * 0.24);
+      ctx.fillStyle = 'rgba(30,24,16,.55)';
+      ctx.beginPath(); ctx.arc(sx, sy, rf, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a2c1a';
+      ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+      ctx.beginPath(); ctx.rect(sx - rf, sy - rf, rf * 2, rf * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sx - rf, sy - rf); ctx.lineTo(sx, sy - rf * 1.6); ctx.lineTo(sx + rf, sy - rf);
+      ctx.stroke();
+    }
+
+    // 7. 可达格（绿色高亮）
+    if (state.reach) {
+      for (const [k, cell] of state.reach) {
+        const [c, r] = k.split(',').map(Number);
+        if (c < c0 || c > c1 || r < r0 || r > r1) continue;
+        const p = G.hexCenter(c, r);
+        const [sx, sy] = worldToScreen(p.x, p.y);
+        ctx.fillStyle = cell.riverCross ? 'rgba(224,192,96,.42)' : 'rgba(96,180,96,.38)';
+        ctx.beginPath();
+        const pts = G.hexCorners(sx, sy, HEX * scale * 0.94);
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < 6; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // 8. 可攻击目标（红圈）
+    const sel = state.selected;
+    if (sel && sel.side === state.phase && !sel.destroyed) {
+      for (const t of G.attackTargets(sel, state.units)) {
+        const p = G.hexCenter(t.c, t.r);
+        const [sx, sy] = worldToScreen(p.x, p.y);
+        ctx.strokeStyle = '#ff5040';
+        ctx.lineWidth = Math.max(1.6, 2.2 * scale);
+        ctx.beginPath();
+        const pts = G.hexCorners(sx, sy, HEX * scale * 0.9);
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < 6; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath(); ctx.stroke();
+      }
+    }
+
+    // 9. 算子
+    drawUnits();
+
+    // 10. 图例
+    drawLegend(W, H);
+  }
+
+  function drawPaths(paths) {
+    for (const cells of paths) {
+      ctx.beginPath();
+      let started = false;
+      for (const h of cells) {
+        const p = G.hexCenter(h.c, h.r);
+        const [sx, sy] = worldToScreen(p.x, p.y);
+        if (started) ctx.lineTo(sx, sy); else { ctx.moveTo(sx, sy); started = true; }
+      }
+      ctx.stroke();
+    }
+  }
+
+  function drawUnits() {
+    const stacks = unitStacks();
+    const us = unitSize();
+    for (const [k, list] of stacks) {
+      const [c, r] = k.split(',').map(Number);
+      for (let i = 0; i < list.length; i++) {
+        const u = list[i];
+        if (u === dragUnit) continue;
+        const p = G.hexCenter(c, r);
+        const off = stackOffset(i, list.length, us);
+        drawUnit(u, p.x + off.dx, p.y + off.dy, false);
+      }
+    }
+    if (dragUnit) drawUnit(dragUnit, dragUnit.wx, dragUnit.wy, true);
+  }
+
+  function drawSymbol(type, cx, cy, size) {
+    const w = size * 0.5, h = size * 0.5;
+    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff';
+    ctx.lineWidth = Math.max(1.2, size * 0.16);
+    ctx.lineCap = 'round';
+    if (type === 'inf') {
+      ctx.beginPath();
+      ctx.moveTo(cx - w, cy - h); ctx.lineTo(cx + w, cy + h);
+      ctx.moveTo(cx + w, cy - h); ctx.lineTo(cx - w, cy + h);
+      ctx.stroke();
+    } else if (type === 'arm') {
+      ctx.beginPath(); ctx.ellipse(cx, cy, w * 0.78, h, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (type === 'art') {
+      ctx.beginPath(); ctx.arc(cx, cy + h * 0.55, Math.max(1.5, size * 0.24), 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'cav') {
+      ctx.beginPath(); ctx.moveTo(cx - w, cy - h); ctx.lineTo(cx + w, cy + h); ctx.stroke();
+    } else if (type === 'hq') {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - h); ctx.lineTo(cx, cy + h);
+      ctx.moveTo(cx, cy - h); ctx.lineTo(cx + w * 0.85, cy - h + h * 0.4);
+      ctx.lineTo(cx, cy - h + h * 0.6);
+      ctx.stroke();
+    } else if (type === 'eng') {
+      ctx.beginPath(); ctx.moveTo(cx - w, cy - h); ctx.lineTo(cx, cy + h); ctx.lineTo(cx + w, cy - h); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(cx - w, cy); ctx.lineTo(cx + w, cy); ctx.stroke();
+    }
+  }
+
+  function drawUnit(u, wx, wy, floating) {
+    const s = unitSize() * scale;
+    const [sx, sy] = worldToScreen(wx, wy);
+    if (floating) {
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8 * scale; ctx.shadowOffsetY = 2 * scale;
+    }
+    ctx.fillStyle = G.SIDE_FILL[u.side];
+    ctx.strokeStyle = G.QUALITY_EDGE[u.quality];
+    ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+    const hw = s * 0.5, hh = s * 0.5;
+    ctx.beginPath();
+    ctx.roundRect(sx - hw, sy - hh, s, s, Math.max(2, s * 0.18));
+    ctx.fill(); ctx.stroke();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    // 选中高亮
+    if (state.selected && state.selected.id === u.id) {
+      ctx.strokeStyle = '#ffe680';
+      ctx.lineWidth = Math.max(1.8, 2.4 * scale);
+      ctx.beginPath(); ctx.roundRect(sx - hw - 2, sy - hh - 2, s + 4, s + 4, Math.max(3, s * 0.2)); ctx.stroke();
+    }
+    // 已行动单位略暗
+    const dim = u.moved ? 0.55 : 1;
+    ctx.globalAlpha = dim;
+    ctx.textBaseline = 'middle';
+    const fs = Math.max(8, s * 0.36);
+    ctx.font = '700 ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText(u.short, sx, sy - s * 0.24);
+    const fs2 = Math.max(6, s * 0.18);
+    ctx.font = fs2 + 'px "PingFang SC",sans-serif';
+    ctx.fillText('XX', sx, sy - s * 0.06);
+    drawSymbol(u.type, sx, sy + s * 0.14, s * 0.4);
+    const fsStat = Math.max(8, s * 0.32);
+    ctx.font = '700 ' + fsStat + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'left'; ctx.fillText(u.atk, sx - s * 0.36, sy + s * 0.38);
+    ctx.textAlign = 'center'; ctx.fillText(u.def, sx, sy + s * 0.38);
+    ctx.textAlign = 'right'; ctx.fillText(u.mov, sx + s * 0.36, sy + s * 0.38);
+    // 兵力点
+    drawPips(u.steps, sx, sy - s * 0.38, s);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPips(n, cx, cy, s) {
+    n = Math.min(Math.max(1, n), 4);
+    const r = Math.max(1.2, s * 0.07);
+    const gap = s * 0.2;
+    const total = (n - 1) * gap;
+    const x0 = cx - total / 2;
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < n; i++) {
+      ctx.beginPath(); ctx.arc(x0 + i * gap, cy, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawLegend(W, H) {
+    const x = 14, y = H - 214;
+    ctx.fillStyle = 'rgba(20,18,14,.62)';
+    ctx.beginPath(); ctx.roundRect(x - 6, y - 10, 150, 214, 8); ctx.fill();
+    const items = [['plain', '平原'], ['hill', '丘陵'], ['marsh', '沼泽'], ['water', '湖泊']];
+    ctx.font = '11px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    items.forEach((it, i) => {
+      const yy = y + i * 18;
+      ctx.fillStyle = COLORS[it[0]]; ctx.fillRect(x, yy - 5, 14, 10);
+      ctx.strokeStyle = '#d8d0bc'; ctx.lineWidth = 1; ctx.strokeRect(x, yy - 5, 14, 10);
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(it[1], x + 22, yy);
+    });
+    let yy = y + items.length * 18;
+    ctx.strokeStyle = COLORS.rail; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + 14, yy); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('铁路', x + 22, yy);
+    const yy2 = yy + 18;
+    ctx.strokeStyle = COLORS.road; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, yy2); ctx.lineTo(x + 14, yy2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillText('公路', x + 22, yy2);
+    const yy3 = yy2 + 20;
+    ctx.fillStyle = G.SIDE_FILL.kmt; ctx.fillRect(x, yy3 - 5, 14, 10);
+    ctx.strokeStyle = '#d8d0bc'; ctx.strokeRect(x, yy3 - 5, 14, 10);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('国军', x + 22, yy3);
+    const yy4 = yy3 + 18;
+    ctx.fillStyle = G.SIDE_FILL.pla; ctx.fillRect(x, yy4 - 5, 14, 10);
+    ctx.strokeStyle = '#d8d0bc'; ctx.strokeRect(x, yy4 - 5, 14, 10);
+    ctx.fillText('解放军', x + 22, yy4);
+    const yy5 = yy4 + 18;
+    ctx.fillStyle = '#3a2c1a'; ctx.fillRect(x, yy5 - 5, 14, 10);
+    ctx.strokeStyle = '#3a2c1a'; ctx.strokeRect(x, yy5 - 5, 14, 10);
+    ctx.fillText('防御工事', x + 22, yy5);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.font = '10.5px "PingFang SC",sans-serif';
+    ctx.fillText('攻(左下)·防(中下)·移(右下)', x, yy5 + 20);
+  }
+
+  // ---------- HUD / 面板 / 战报 ----------
+  function renderHud() {
+    document.getElementById('turn').textContent = '第 ' + state.turn + ' 回合 · ' + G.dateOf(state.turn);
+    const ph = document.getElementById('phase');
+    ph.textContent = state.phase === 'pla' ? '解放军行动' : '国军行动';
+    ph.className = 'phase ' + state.phase;
+    const side = state.phase;
+    const left = G.SUPPORT_CHARGES[side] - (state.supportUsed[side] || 0);
+    document.getElementById('support').innerHTML = '支援 <b>' + left + '</b>';
+    document.getElementById('endBtn').disabled = state.status !== 'playing';
+  }
+
+  function renderPanel() {
+    const el = document.getElementById('panel');
+    const u = state.selected;
+    if (!u) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    const qLabel = { elite: '王牌', veteran: '精锐', regular: '正规', green: '新编' };
+    const tLabel = { inf: '步兵', arm: '装甲', art: '炮兵', cav: '骑兵', hq: '指挥部', eng: '工兵' };
+    const gLabel = { corps7: '第7兵团', corps12: '第12兵团', duyu: '杜聿明集团', sanz: '第三绥靖区', bengbu: '蚌埠集团', other: '其他' };
+    let html =
+      '<div class="pname">' + G.SIDE_LABEL[u.side] + ' · ' + u.short + '</div>' +
+      '<div class="pcmd">' + (u.cmd || '') + ' · ' + (u.name || '') + '</div>' +
+      '<div class="row"><span>建制</span><b>' + (gLabel[u.group] || u.group) + '</b></div>' +
+      '<div class="row"><span>兵种</span><b>' + (tLabel[u.type] || u.type) + '</b></div>' +
+      '<div class="row"><span>素质</span><b>' + (qLabel[u.quality] || u.quality) + '</b></div>' +
+      '<div class="row"><span>兵力</span><b>' + u.steps + ' / ' + u.maxSteps + ' 步</b></div>' +
+      '<div class="row"><span>士气</span><b>' + u.morale + '</b></div>' +
+      '<div class="section"><h4>战力</h4>' +
+      '<span class="stat"><span class="n">' + u.atk + '</span><span class="l">攻</span></span>' +
+      '<span class="stat"><span class="n">' + u.def + '</span><span class="l">防</span></span>' +
+      '<span class="stat"><span class="n">' + u.mov + '</span><span class="l">移</span></span></div>' +
+      '<div class="row" style="margin-top:6px"><span>本阶段</span><b>' +
+        (u.moved ? '已移动' : '未移动') + ' / ' + (u.attacked ? '已攻击' : '未攻击') + '</b></div>';
+
+    // 政治攻势按钮（解放军专属，选中自己单位，相邻有国军）
+    if (u.side === 'pla' && state.phase === 'pla' && !u.attacked) {
+      const targets = G.attackTargets(u, state.units).filter(t => t.side === 'kmt');
+      if (targets.length) {
+        html += '<div class="section"><h4>政治攻势</h4><div style="display:flex;flex-wrap:wrap;gap:6px">';
+        for (const t of targets) {
+          html += '<button class="btn danger" data-pol="' + t.id + '" style="font-size:12px;padding:4px 10px">策反 ' + t.short + '</button>';
+        }
+        html += '</div></div>';
+      }
+    }
+    html += '<div class="hint">' +
+      (u.side === state.phase
+        ? (u.moved ? '已移动，可攻击相邻敌军。' : '点击绿色格移动，点击红色圈敌军进攻。')
+        : '这是敌方单位（仅查看）。') + '</div>';
+    el.innerHTML = html;
+    // 政治攻势按钮事件
+    el.querySelectorAll('[data-pol]').forEach(btn => {
+      btn.onclick = () => {
+        G.reducer(state, { type: 'POLITICAL', targetId: btn.getAttribute('data-pol') });
+        afterMutate();
+      };
+    });
+  }
+
+  function renderLog() {
+    const el = document.getElementById('log');
+    const items = state.log.slice(-40).map(l => '<div class="t">' + l.text + '</div>').join('');
+    el.innerHTML = items;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function afterMutate() {
+    if (state.status !== 'playing') showVictory();
+    else hideCombat();
+    renderHud(); renderPanel(); renderLog(); draw();
+  }
+
+  // ---------- 战斗面板 ----------
+  function showCombat() {
+    const p = state.pending;
+    if (!p) return;
+    const target = state.units.find(u => u.id === p.targetId);
+    const atkNames = p.attackers.map(id => {
+      const u = state.units.find(x => x.id === id);
+      return u ? u.short : id;
+    }).join(' + ');
+    document.getElementById('cAtk').textContent = G.SIDE_LABEL[state.phase] + ' ' + atkNames;
+    document.getElementById('cDef').textContent = target.short + '（' + target.steps + '步 · 士气' + target.morale + '）';
+    updateCombatPreview();
+    document.getElementById('combat').style.display = 'block';
+  }
+  function hideCombat() {
+    document.getElementById('combat').style.display = 'none';
+  }
+  function updateCombatPreview() {
+    const p = state.pending;
+    if (!p) return;
+    const prev = p.preview;
+    document.getElementById('cOdds').textContent = prev.atk + ' : ' + prev.def;
+    document.getElementById('cColumn').textContent = prev.column;
+    const side = state.phase;
+    const left = G.SUPPORT_CHARGES[side] - (state.supportUsed[side] || 0);
+    document.getElementById('cSupportLeft').textContent = left;
+    const chk = document.getElementById('cSupport');
+    chk.checked = p.support;
+    chk.disabled = left <= 0 && !p.support;
+    document.getElementById('cSupportRow').style.display = 'flex';
+  }
+  document.getElementById('cSupport').onchange = function (e) {
+    G.reducer(state, { type: 'SET_SUPPORT', on: e.target.checked });
+    updateCombatPreview();
+  };
+  document.getElementById('cCancel').onclick = function () {
+    state.pending = null;
+    state.selected = null;
+    afterMutate();
+  };
+  document.getElementById('cRoll').onclick = function () {
+    G.reducer(state, { type: 'ROLL_COMBAT', die: G.rollD6() });
+    afterMutate();
+  };
+  document.getElementById('endBtn').onclick = function () {
+    G.reducer(state, { type: 'END_PHASE' });
+    afterMutate();
+  };
+
+  // ---------- 胜利 ----------
+  function showVictory() {
+    const v = document.getElementById('victory');
+    v.className = 'victory ' + (state.status === 'pla_win' ? 'pla' : 'kmt');
+    document.getElementById('vTitle').textContent = state.status === 'pla_win' ? '解放军胜利' : '国军胜利';
+    document.getElementById('vDetail').textContent = state.statusDetail;
+    v.style.display = 'flex';
+  }
+  document.getElementById('vRestart').onclick = function () {
+    state = G.newGame();
+    document.getElementById('victory').style.display = 'none';
+    stackPick = { key: null, idx: 0 };
+    afterMutate();
+  };
+
+  // ---------- 交互 ----------
+  function onHexClick(c, r) {
+    if (state.status !== 'playing') return;
+    if (state.pending) return;
+    const own = state.selected && state.selected.side === state.phase && !state.selected.destroyed ? state.selected : null;
+    const k = K(c, r);
+    // 1. 移动
+    if (own && state.reach && state.reach.has(k)) {
+      G.reducer(state, { type: 'MOVE', c, r });
+      afterMutate();
+      return;
+    }
+    // 2. 攻击相邻敌军
+    const here = G.unitAt(state.units, c, r);
+    const enemy = here.find(u => u.side !== state.phase);
+    if (own && enemy && G.hexDistance(own, enemy) === 1) {
+      G.reducer(state, { type: 'BEGIN_ATTACK', targetId: enemy.id });
+      afterMutate();
+      showCombat();
+      return;
+    }
+    // 3. 选中（点击己方单位；点击堆叠循环切换）
+    if (here.length) {
+      const same = here.filter(u => u.side === state.phase);
+      const pool = same.length ? same : here; // 优先选己方
+      if (stackPick.key === k) {
+        stackPick.idx = (stackPick.idx + 1) % pool.length;
+      } else {
+        stackPick = { key: k, idx: 0 };
+      }
+      G.reducer(state, { type: 'SELECT', id: pool[stackPick.idx].id });
+      afterMutate();
+      return;
+    }
+    // 4. 空地点击：取消选中
+    if (state.selected) { state.selected = null; state.reach = null; afterMutate(); }
+  }
+
+  let downX = 0, downY = 0, movedFlag = false;
+  canvas.addEventListener('mousedown', function (e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    downX = mx; downY = my; movedFlag = false;
+    // 仅在空白处允许平移（点在算子上则视为点击选中）
+    if (!hitTest(mx, my)) {
+      panning = { sx: mx, sy: my, ox, oy };
+    } else {
+      panning = null;
+    }
+  });
+  canvas.addEventListener('mousemove', function (e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (panning) {
+      movedFlag = movedFlag || Math.hypot(mx - downX, my - downY) > 3;
+      ox = panning.ox + (mx - panning.sx);
+      oy = panning.oy + (my - panning.sy);
+      draw();
+    }
+  });
+  canvas.addEventListener('mouseup', function (e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (panning) {
+      panning = null;
+      if (!movedFlag && Math.hypot(mx - downX, my - downY) < 4) {
+        const h = hexHit(mx, my);
+        if (h) onHexClick(h.c, h.r);
+      }
+    } else if (!movedFlag) {
+      // 点在算子上且未拖动：视为点击
+      const h = hexHit(mx, my);
+      if (h) onHexClick(h.c, h.r);
+    }
+  });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const factor = Math.pow(1.0015, -e.deltaY);
+    const ns = Math.min(6, Math.max(0.15, scale * factor));
+    const [wx, wy] = screenToWorld(mx, my);
+    scale = ns;
+    ox = mx - wx * scale;
+    oy = my - wy * scale;
+    draw();
+  }, { passive: false });
+
+  // 触摸
+  let touch = null;
+  canvas.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      touch = { x: t.clientX - rect.left, y: t.clientY - rect.top, ox, oy, moved: false, t: t };
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 1 && touch) {
+      const t = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      const mx = t.clientX - rect.left, my = t.clientY - rect.top;
+      touch.moved = touch.moved || Math.hypot(mx - touch.x, my - touch.y) > 5;
+      ox = touch.ox + (mx - touch.x);
+      oy = touch.oy + (my - touch.y);
+      draw();
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchend', function (e) {
+    if (touch && !touch.moved) {
+      const rect = canvas.getBoundingClientRect();
+      const h = hexHit(touch.x, touch.y);
+      if (h) onHexClick(h.c, h.r);
+    }
+    touch = null;
+  });
+
+  // ---------- 启动 ----------
+  window.addEventListener('error', function (e) {
+    try { document.title = 'ERR: ' + e.message + ' @' + e.lineno; } catch (_) {}
+  });
+  window.addEventListener('resize', resize);
+  fit();
+  resize();
+  // 默认放大 3 倍并居中徐州（算子可读；滚轮可缩回全图）
+  {
+    const z0 = G.hexCenter(G.XUZHOU.c, G.XUZHOU.r);
+    const zs = Math.min(6, Math.max(0.15, scale * 3));
+    const [zx, zy] = worldToScreen(z0.x, z0.y);
+    scale = zs;
+    ox = zx - z0.x * scale;
+    oy = zy - z0.y * scale;
+  }
+  renderHud(); renderPanel(); renderLog(); draw();
+})();
+</script>
+</body>
+</html>
