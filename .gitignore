@@ -1,6 +1,7 @@
 .DS_Store
 *.log
 verify*.png
+preview.png
 dom.html
 _cdp.mjs
 node_modules/
