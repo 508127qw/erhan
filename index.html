@@ -968,35 +968,41 @@
 
   // ---------- 开始界面 ----------
   function kmtFlagSvg() {
-    // 青天白日满地红：红底 + 左上蓝底 + 12 道白日光
-    const cx = 50, cy = 35, R = 26, r = 9;
+    // 青天白日满地红（2:3）：
+    // 红底 + 左上角蓝底(1/2宽×1/2高) + 12道白色尖角光芒 + 中心白色太阳
+    const cx = 50, cy = 35, R = 24, r = 13;
     let rays = '';
     for (let i = 0; i < 12; i++) {
-      const a = (i * 30 - 90) * Math.PI / 180;
-      const a1 = a - Math.PI / 12, a2 = a + Math.PI / 12;
+      const a = (i * 30 - 90) * Math.PI / 180;      // 光芒尖端角度（第1道朝上）
+      const a1 = a - Math.PI / 12, a2 = a + Math.PI / 12;  // 底边两端＝相邻光芒交界
       const x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
       const x2 = cx + Math.cos(a2) * r, y2 = cy + Math.sin(a2) * r;
       const xt = cx + Math.cos(a) * R, yt = cy + Math.sin(a) * R;
-      rays += '<polygon points="' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' '
-        + x2.toFixed(1) + ',' + y2.toFixed(1) + ' ' + xt.toFixed(1) + ',' + yt.toFixed(1) + '"/>';
+      rays += '<polygon points="' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' '
+        + xt.toFixed(2) + ',' + yt.toFixed(2) + ' ' + x2.toFixed(2) + ',' + y2.toFixed(2) + '"/>';
     }
     return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">'
       + '<rect width="200" height="140" fill="#de2910"/>'
       + '<rect width="100" height="70" fill="#003c9c"/>'
-      + '<g fill="#fff">' + rays + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></g>'
+      + '<g fill="#ffffff">' + rays + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></g>'
       + '</svg>';
   }
   function plaFlagSvg() {
-    // 红旗 + 黄色镰刀锤子（镰刀刃大弧 + 柄；锤子斜 45°）
+    // 党旗（2:3）：红旗 + 左上角金黄色镰刀锤子
+    // 镰刀＝月牙（同心双弧填充）；锤子＝锤头 + 斜柄（旋转 -45°）
+    const G = '#f7d10b';
     return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">'
       + '<rect width="200" height="140" fill="#de2910"/>'
-      + '<g fill="none" stroke="#f7d10b" stroke-width="7" stroke-linecap="round">'
-      +   '<path d="M 14 8 A 16 16 0 1 1 34 30"/>'
-      +   '<path d="M 34 30 L 46 40"/>'
-      + '</g>'
-      + '<g fill="#f7d10b" transform="rotate(-45 30 22)">'
-      +   '<rect x="22" y="8" width="20" height="8" rx="2"/>'
-      +   '<rect x="29" y="16" width="6" height="22" rx="2"/>'
+      + '<g fill="' + G + '">'
+      // 镰刀月牙：外弧 R28 内弧 R20，刃朝右、开口朝左
+      +   '<path d="M 55.3 21.0 '
+      +     'A 28 28 0 1 0 36.2 73.4 '
+      +     'A 20 20 0 1 1 55.3 21.0 Z"/>'
+      // 锤子：锤头 + 柄（整体向右上倾斜，柄斜向左下）
+      +   '<g transform="translate(80,24) rotate(-45)">'
+      +     '<rect x="-18" y="-24" width="36" height="15" rx="3"/>'
+      +     '<rect x="-7" y="-9" width="14" height="40" rx="3"/>'
+      +   '</g>'
       + '</g>'
       + '</svg>';
   }
