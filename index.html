@@ -109,6 +109,30 @@
     #panel { width: 220px; }
     #log { width: 250px; }
   }
+  /* 手机（≤480px）整屏适配 */
+  @media (max-width: 480px) {
+    /* 顶部 HUD 改两行：第一行标题+结束按钮，第二行回合/行动方/支援 */
+    #hud {
+      height: auto; min-height: 48px;
+      flex-wrap: wrap; row-gap: 4px; column-gap: 10px;
+      padding: 7px 10px;
+    }
+    #hud .title { order: 1; font-size: 14px; letter-spacing: .5px; }
+    #hud .title small { display: none; }
+    #hud .spacer { display: none; }
+    #hud #endBtn { order: 2; margin-left: auto; font-size: 12px; padding: 5px 12px; }
+    #hud .turn { order: 3; font-size: 12px; }
+    #hud .turn .tdate { display: none; }
+    #hud .phase { order: 4; font-size: 12px; padding: 2px 8px; }
+    #hud .support { order: 5; font-size: 11px; }
+    #hud .support b { font-size: 12px; }
+    /* 面板 / 战报 / 战斗浮层 / 胜利 */
+    #panel { top: 72px; right: 8px; width: 196px; padding: 10px; max-height: calc(100% - 200px); }
+    #log { left: 8px; bottom: 8px; width: 190px; height: 128px; font-size: 11px; padding: 8px 10px; }
+    #combat { width: calc(100vw - 24px); max-width: 360px; padding: 16px; }
+    #victory .big { font-size: 24px; }
+    #victory .detail { font-size: 13px; max-width: 90vw; }
+  }
 </style>
 </head>
 <body>
@@ -538,7 +562,7 @@
 
   // ---------- HUD / 面板 / 战报 ----------
   function renderHud() {
-    document.getElementById('turn').textContent = '第 ' + state.turn + ' 回合 · ' + G.dateOf(state.turn);
+    document.getElementById('turn').innerHTML = '第 ' + state.turn + ' 回合<span class="tdate"> · ' + G.dateOf(state.turn) + '</span>';
     const ph = document.getElementById('phase');
     ph.textContent = state.phase === 'pla' ? '解放军行动' : '国军行动';
     ph.className = 'phase ' + state.phase;
