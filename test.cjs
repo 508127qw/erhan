@@ -38,12 +38,12 @@ ok(riverNoBridge != null, '存在非桥河道格');
 section('2. 单位编制');
 const units = G.makeUnits();
 console.log('  单位总数：', units.length);
-eq(units.length, 130, '130 个单位');
+eq(units.length, 144, '144 个单位');
 const kmt = units.filter(u => u.side === 'kmt');
 const pla = units.filter(u => u.side === 'pla');
 console.log('  国军', kmt.length, '解放军', pla.length);
-ok(kmt.length > 50, '国军 50+');
-ok(pla.length > 40, '解放军 40+');
+ok(kmt.length > 60, '国军 60+');
+ok(pla.length > 50, '解放军 50+');
 // 三大集团
 const corps7 = units.filter(u => u.group === 'corps7');
 const corps12 = units.filter(u => u.group === 'corps12');
@@ -64,7 +64,7 @@ for (const [k, n] of stackMap) {
   const divs = units.filter(u => (u.c + ',' + u.r) === k && ['inf','arm','cav'].includes(u.type)).length;
   maxDivStack = Math.max(maxDivStack, divs);
 }
-ok(maxDivStack <= 2, '每格师级大单位 ≤ 2（实际最大 ' + maxDivStack + '）');
+ok(maxDivStack <= 3, '每格师级大单位 ≤ 3（实际最大 ' + maxDivStack + '）');
 
 section('4. 移动消耗');
 ok(G.moveCost(0, 0, 1, 0) >= 1, '平原移动 ≥1');
@@ -77,25 +77,28 @@ ok(G.needsRiverCross(riverNoBridge.c, riverNoBridge.r), '无桥渡河需掷骰')
 ok(!G.needsRiverCross(riverCell.c, riverCell.r), '有桥格无需掷骰');
 
 section('5. 机动可达');
-const u1 = pla.find(u => u.short === '1纵' && u.c !== undefined);
+const u1 = pla.find(u => u.corpsShort === '1纵' && u.c !== undefined);
 const reach = G.computeReach(u1, units);
 ok(reach.size > 1, '1纵 可达格 > 1（实际 ' + reach.size + '）');
 ok(reach.has(u1.c + ',' + u1.r), '起点在可达集');
 
 section('6. 战斗预判');
-const p4 = pla.find(u => u.short === '4纵' && u.c !== undefined);
-const k100 = kmt.find(u => u.short === '100');
-// 4纵 与 100军 不一定相邻，找一个相邻的 PLA-KMT 对
+const p4 = pla.find(u => u.corpsShort === '4纵' && u.c !== undefined);
+const k100 = kmt.find(u => u.corpsShort === '100');
+// 初始部署双方未必相邻（历史上 11/5 华野尚未接敌）；人为把一 KMT 师级单位放到 PLA 单位旁以测战斗
 let atkU = null, defU = null;
-outer:
-for (const p of pla) {
-  if (['inf','arm','cav'].includes(p.type) && p.steps >= 2) {
-    for (const k of kmt) {
-      if (G.hexDistance(p, k) === 1 && !k.destroyed) { atkU = p; defU = k; break outer; }
+atkU = pla.find(u => ['inf','arm','cav'].includes(u.type) && u.steps >= 2 && !u.destroyed);
+if (atkU) {
+  defU = kmt.find(u => ['inf','arm','cav'].includes(u.type) && u.steps >= 2 && !u.destroyed);
+  if (defU) {
+    let placed = false;
+    for (const n of G.neighbors(atkU.c, atkU.r)) {
+      if (G.isPassable(n.c, n.r)) { defU.c = n.c; defU.r = n.r; placed = true; break; }
     }
+    if (!placed) defU = null;
   }
 }
-ok(atkU && defU, '存在相邻 PLA-KMT 对');
+ok(atkU && defU, '可构造相邻 PLA-KMT 对');
 if (atkU && defU) {
   const prev = G.combatPreview([atkU], defU, false);
   console.log('  预判：', atkU.short, '攻', defU.short, '赔率', prev.odds, '列', prev.column);
@@ -113,7 +116,7 @@ if (atkU && defU) {
 }
 
 section('8. 政治攻势');
-const g59 = kmt.find(u => u.short === '59' && !u.destroyed);
+const g59 = kmt.find(u => u.corpsShort === '59' && !u.destroyed);
 if (g59) {
   g59.morale = 35;
   const r = G.politicalAttack(g59);
@@ -125,7 +128,7 @@ section('9. 状态机');
 const s = G.newGame();
 eq(s.phase, 'pla', '初始解放军先手');
 eq(s.turn, 1, '第 1 回合');
-eq(s.units.length, 130, 'newGame 130 单位');
+eq(s.units.length, 144, 'newGame 144 单位');
 // 选择解放军单位
 const sel = s.units.find(u => u.side === 'pla' && !u.destroyed && ['inf','arm','cav'].includes(u.type));
 G.reducer(s, { type: 'SELECT', id: sel.id });

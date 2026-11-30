@@ -602,13 +602,15 @@
     const dim = u.moved ? 0.55 : 1;
     ctx.globalAlpha = dim;
     ctx.textBaseline = 'middle';
-    const fs = Math.max(8, s * 0.36);
+    const fs = Math.max(8, s * 0.34);
     ctx.font = '700 ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
     ctx.fillText(u.short, sx, sy - s * 0.24);
-    const fs2 = Math.max(6, s * 0.18);
+    const fs2 = Math.max(6, s * 0.17);
     ctx.font = fs2 + 'px "PingFang SC",sans-serif';
-    ctx.fillText('XX', sx, sy - s * 0.06);
+    const isDivType = u.type === 'inf' || u.type === 'arm' || u.type === 'cav';
+    // 师级单位：师番号下标注所属军简称（如 40师 / 25）；非师级保留 'XX' 规模标记
+    ctx.fillText(isDivType && u.corpsShort && u.corpsShort !== u.short ? u.corpsShort : 'XX', sx, sy - s * 0.07);
     drawSymbol(u.type, sx, sy + s * 0.14, s * 0.4);
     const fsStat = Math.max(8, s * 0.32);
     ctx.font = '700 ' + fsStat + 'px "PingFang SC","Microsoft YaHei",sans-serif';
@@ -693,7 +695,7 @@
     const gLabel = { corps7: '第7兵团', corps12: '第12兵团', duyu: '杜聿明集团', sanz: '第三绥靖区', bengbu: '蚌埠集团', other: '其他' };
     let html =
       '<div class="pname">' + G.SIDE_LABEL[u.side] + ' · ' + u.short + '</div>' +
-      '<div class="pcmd">' + (u.cmd || '') + ' · ' + (u.name || '') + '</div>' +
+      '<div class="pcmd">' + (u.name || '') + ' · ' + (u.cmd || '') + '</div>' +
       '<div class="row"><span>建制</span><b>' + (gLabel[u.group] || u.group) + '</b></div>' +
       '<div class="row"><span>兵种</span><b>' + (tLabel[u.type] || u.type) + '</b></div>' +
       '<div class="row"><span>素质</span><b>' + (qLabel[u.quality] || u.quality) + '</b></div>' +
