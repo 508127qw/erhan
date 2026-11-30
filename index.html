@@ -110,51 +110,71 @@
     position: absolute; inset: 0; z-index: 40;
     display: flex; align-items: center; justify-content: center;
     background:
-      radial-gradient(1200px 600px at 18% 30%, rgba(47,93,158,.22), transparent 60%),
-      radial-gradient(1200px 600px at 82% 30%, rgba(176,58,46,.22), transparent 60%),
-      radial-gradient(1400px 800px at 50% 120%, rgba(224,192,96,.10), transparent 55%),
-      linear-gradient(180deg, #16130f 0%, #100d0a 60%, #14110c 100%);
+      radial-gradient(1400px 700px at 18% 32%, rgba(47,93,158,.26), transparent 62%),
+      radial-gradient(1400px 700px at 82% 32%, rgba(176,58,46,.26), transparent 62%),
+      radial-gradient(1600px 900px at 50% 130%, rgba(224,192,96,.12), transparent 55%),
+      linear-gradient(180deg, #171410 0%, #0e0b09 55%, #120e0a 100%);
     color: var(--text); user-select: none; overflow: hidden;
   }
-  #start .inner { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  #start .flags { display: flex; align-items: center; gap: 26px; margin-bottom: 30px; }
+  #embers { position: absolute; inset: 0; pointer-events: none; }
+  #start .inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  #start .eyebrow {
+    font-size: 13px; letter-spacing: 10px; color: var(--accent); font-weight: 600;
+    margin-bottom: 16px; opacity: .85; animation: fadeUp .8s ease both;
+  }
+  #start .eyebrow::before, #start .eyebrow::after {
+    content: ''; display: inline-block; width: 46px; height: 1px; vertical-align: middle;
+    margin: 0 14px; opacity: .5;
+  }
+  #start .eyebrow::before { background: linear-gradient(90deg, transparent, var(--accent)); }
+  #start .eyebrow::after { background: linear-gradient(90deg, var(--accent), transparent); }
+  #start .title { font-size: 84px; font-weight: 900; letter-spacing: 16px; line-height: 1; margin-bottom: 12px; }
+  #start .title span { display: inline-block; animation: titleIn .85s cubic-bezier(.2,.8,.2,1) both; }
+  #start .title .guo { color: #5aa0f0; text-shadow: 0 0 30px rgba(90,160,240,.65), 0 0 72px rgba(90,160,240,.35); animation-delay: .15s; }
+  #start .title .gong { color: #f05a4a; text-shadow: 0 0 30px rgba(240,90,74,.65), 0 0 72px rgba(240,90,74,.35); animation-delay: .3s; }
+  #start .title .rest { color: #e8e2d2; text-shadow: 0 0 20px rgba(232,226,210,.4); animation-delay: .45s; }
+  @keyframes titleIn { from { opacity: 0; transform: translateY(26px) scale(.9); } to { opacity: 1; transform: none; } }
+  #start .sub { font-size: 15px; letter-spacing: 8px; color: var(--text-dim); margin-bottom: 30px; animation: fadeUp .9s .5s ease both; }
+  #start .sub b { color: var(--accent); font-weight: 700; }
+  #start .flags { display: flex; align-items: center; gap: 30px; margin-bottom: 34px; animation: fadeUp .9s .6s ease both; }
+  #start .flag-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   #start .flag {
     width: 150px; height: 105px; border-radius: 4px; overflow: hidden;
-    box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(232,226,210,.12);
+    box-shadow: 0 12px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(232,226,210,.14), 0 0 26px rgba(0,0,0,.4);
     animation: flagFloat 4s ease-in-out infinite;
   }
   #start .flag svg { display: block; width: 100%; height: 100%; }
   #start .flag.right { animation-delay: -2s; }
-  @keyframes flagFloat { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
-  #start .vs { font-size: 26px; font-weight: 900; color: #6a5a3a; letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
-  #start .title { font-size: 72px; font-weight: 900; letter-spacing: 14px; margin-bottom: 6px; line-height: 1; }
-  #start .title .guo { color: #5aa0f0; text-shadow: 0 0 26px rgba(90,160,240,.55); }
-  #start .title .gong { color: #f05a4a; text-shadow: 0 0 26px rgba(240,90,74,.55); }
-  #start .title .rest { color: #e8e2d2; text-shadow: 0 0 18px rgba(232,226,210,.35); }
-  #start .sub { font-size: 15px; letter-spacing: 8px; color: var(--text-dim); margin-bottom: 40px; }
-  #start .sub b { color: var(--accent); font-weight: 700; }
+  @keyframes flagFloat { 0%,100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-10px) rotate(1.2deg); } }
+  #start .flag-label { font-size: 13px; letter-spacing: 4px; color: var(--text); opacity: .9; font-weight: 600; }
+  #start .flag-col:first-child .flag-label { color: #8ab0e8; }
+  #start .flag-col:last-child .flag-label { color: #e8907f; }
+  #start .vs { font-size: 28px; font-weight: 900; color: #6a5a3a; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
   #start .start-btn {
-    padding: 16px 64px; border-radius: 40px; font-size: 21px; font-weight: 800;
+    padding: 17px 66px; border-radius: 40px; font-size: 21px; font-weight: 800;
     letter-spacing: 10px; cursor: pointer; font-family: inherit; color: #1a1408;
     background: linear-gradient(180deg, #f0d080, #c9a24a); border: none;
     box-shadow: 0 8px 26px rgba(0,0,0,.5), 0 0 30px rgba(224,192,96,.35), inset 0 1px 0 rgba(255,255,255,.5);
     transition: transform .15s, box-shadow .15s;
+    animation: fadeUp .9s .7s ease both, btnPulse 2.6s 1.6s ease-in-out infinite;
   }
-  #start .start-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 44px rgba(224,192,96,.55), inset 0 1px 0 rgba(255,255,255,.5); }
+  #start .start-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 48px rgba(224,192,96,.6), inset 0 1px 0 rgba(255,255,255,.5); }
+  @keyframes btnPulse { 0%,100% { box-shadow: 0 8px 26px rgba(0,0,0,.5), 0 0 30px rgba(224,192,96,.35); } 50% { box-shadow: 0 8px 26px rgba(0,0,0,.5), 0 0 56px rgba(224,192,96,.62); } }
   /* 剧本选择 */
-  #scenarioMenu { display: none; flex-direction: column; gap: 12px; margin-top: 28px; width: min(340px, 80vw); }
+  #scenarioMenu { display: none; flex-direction: column; gap: 14px; margin-top: 30px; width: min(360px, 82vw); }
   #scenarioMenu.show { display: flex; }
   #scenarioMenu .scenario {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 15px 20px; border-radius: 10px; border: 1px solid var(--panel-border);
-    background: rgba(20,18,14,.8); cursor: pointer; transition: all .15s;
-    animation: fadeUp .35s ease both;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    padding: 16px 20px; border-radius: 12px; border: 1px solid var(--panel-border);
+    background: rgba(20,18,14,.85); cursor: pointer; transition: all .18s;
+    animation: fadeUp .4s ease both;
   }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-  #scenarioMenu .scenario .name { font-size: 17px; font-weight: 700; }
-  #scenarioMenu .scenario .date { font-size: 12px; color: var(--text-dim); }
-  #scenarioMenu .scenario.active:hover { border-color: var(--accent); box-shadow: 0 0 18px rgba(224,192,96,.3); transform: translateY(-2px); }
-  #scenarioMenu .scenario.locked { opacity: .45; cursor: not-allowed; }
+  #scenarioMenu .scenario .name { font-size: 19px; font-weight: 800; letter-spacing: 2px; }
+  #scenarioMenu .scenario .date { font-size: 12.5px; color: var(--accent); }
+  #scenarioMenu .scenario .desc { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+  #scenarioMenu .scenario.active:hover { border-color: var(--accent); box-shadow: 0 0 22px rgba(224,192,96,.32), 0 6px 20px rgba(0,0,0,.4); transform: translateY(-2px); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  #start .credit { position: absolute; bottom: 15px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: 2px; color: rgba(184,176,160,.4); }
 
   @media (max-width: 720px) {
     #panel { width: 220px; }
@@ -184,32 +204,47 @@
     #victory .big { font-size: 24px; }
     #victory .detail { font-size: 13px; max-width: 90vw; }
     /* 开始界面移动端 */
-    #start .flags { gap: 14px; margin-bottom: 18px; }
-    #start .flag { width: 96px; height: 67px; }
+    #start .eyebrow { font-size: 11px; letter-spacing: 6px; }
+    #start .eyebrow::before, #start .eyebrow::after { width: 22px; margin: 0 8px; }
+    #start .flags { gap: 16px; margin-bottom: 20px; }
+    #start .flag { width: 98px; height: 69px; }
+    #start .flag-label { font-size: 11px; letter-spacing: 3px; }
     #start .title { font-size: 46px; letter-spacing: 9px; }
-    #start .sub { font-size: 12px; letter-spacing: 4px; margin-bottom: 26px; }
-    #start .start-btn { padding: 13px 44px; font-size: 17px; letter-spacing: 6px; }
+    #start .sub { font-size: 11.5px; letter-spacing: 3px; margin-bottom: 22px; }
+    #start .start-btn { padding: 14px 46px; font-size: 17px; letter-spacing: 6px; }
     #start .vs { font-size: 20px; }
+    #scenarioMenu .scenario .name { font-size: 16px; }
   }
 </style>
 </head>
 <body>
 <div id="start">
+  <canvas id="embers"></canvas>
   <div class="inner">
-    <div class="flags">
-      <div class="flag" id="flagKmt"></div>
-      <div class="vs">VS</div>
-      <div class="flag right" id="flagPla"></div>
-    </div>
+    <div class="eyebrow">兵棋推演 · 1948</div>
     <h1 class="title"><span class="guo">国</span><span class="gong">共</span><span class="rest">内战</span></h1>
-    <p class="sub">淮海战役 · 兵棋推演</p>
+    <p class="sub">淮海战役 · 热座双人 · 师级推演</p>
+    <div class="flags">
+      <div class="flag-col">
+        <div class="flag" id="flagKmt"></div>
+        <div class="flag-label">国 军</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="flag-col">
+        <div class="flag right" id="flagPla"></div>
+        <div class="flag-label">解 放 军</div>
+      </div>
+    </div>
     <button class="start-btn" id="btnStart">开始游戏</button>
     <div id="scenarioMenu">
-      <div class="scenario active" data-sc="huaihai"><span class="name">淮海战役</span><span class="date">1948.11.06 — 1949.01.09</span></div>
-      <div class="scenario locked"><span class="name">辽沈战役</span><span class="date">敬请期待</span></div>
-      <div class="scenario locked"><span class="name">平津战役</span><span class="date">敬请期待</span></div>
+      <div class="scenario active" data-sc="huaihai">
+        <span class="name">淮海战役</span>
+        <span class="date">1948.11.06 — 1949.01.09</span>
+        <span class="desc">徐州 · 碾庄 · 双堆集 · 陈官庄</span>
+      </div>
     </div>
   </div>
+  <div class="credit">热座双人 · 无 AI · 浏览器直开</div>
 </div>
 
 <canvas id="map"></canvas>
@@ -978,8 +1013,52 @@
     menu.querySelectorAll('.scenario.active').forEach(function (sc) {
       sc.addEventListener('click', function () {
         start.style.display = 'none';
+        stopEmbers();
       });
     });
+  }
+
+  // ---------- 火星粒子背景 ----------
+  let emberRaf = null, embers = [];
+  const emberCanvas = document.getElementById('embers');
+  const ectx = emberCanvas.getContext('2d');
+  function resizeEmbers() {
+    emberCanvas.width = Math.floor(window.innerWidth * dpr);
+    emberCanvas.height = Math.floor(window.innerHeight * dpr);
+    emberCanvas.style.width = window.innerWidth + 'px';
+    emberCanvas.style.height = window.innerHeight + 'px';
+  }
+  function emberTick() {
+    const w = emberCanvas.width, h = emberCanvas.height;
+    ectx.clearRect(0, 0, w, h);
+    if (embers.length < 90 && Math.random() < 0.4) {
+      embers.push({
+        x: Math.random() * w, y: h + 8,
+        r: (Math.random() * 1.7 + 0.5) * dpr,
+        vy: (Math.random() * 0.5 + 0.25) * dpr,
+        vx: (Math.random() - 0.5) * 0.25 * dpr,
+        a: Math.random() * 0.5 + 0.3
+      });
+    }
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const p = embers[i];
+      p.y -= p.vy; p.x += p.vx; p.a -= 0.004;
+      if (p.y < -12 || p.a <= 0) { embers.splice(i, 1); continue; }
+      ectx.beginPath();
+      ectx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ectx.fillStyle = 'rgba(255,180,90,' + p.a.toFixed(3) + ')';
+      ectx.fill();
+    }
+    emberRaf = requestAnimationFrame(emberTick);
+  }
+  function startEmbers() {
+    resizeEmbers();
+    if (!emberRaf) emberRaf = requestAnimationFrame(emberTick);
+  }
+  function stopEmbers() {
+    if (emberRaf) { cancelAnimationFrame(emberRaf); emberRaf = null; }
+    embers = [];
+    ectx.clearRect(0, 0, emberCanvas.width, emberCanvas.height);
   }
 
   // ---------- 启动 ----------
@@ -1000,6 +1079,7 @@
   }
   renderHud(); renderPanel(); renderLog(); draw();
   initStartScreen();
+  startEmbers();
 })();
 </script>
 </body>
