@@ -988,21 +988,28 @@
       + '</svg>';
   }
   function plaFlagSvg() {
-    // 党旗（2:3）：红旗 + 左上角金黄色镰刀锤子
-    // 镰刀＝月牙（同心双弧填充）；锤子＝锤头 + 斜柄（旋转 -45°）
-    const G = '#f7d10b';
-    return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">'
-      + '<rect width="200" height="140" fill="#de2910"/>'
-      + '<g fill="' + G + '">'
-      // 镰刀月牙：外弧 R28 内弧 R20，刃朝右、开口朝左
-      +   '<path d="M 55.3 21.0 '
-      +     'A 28 28 0 1 0 36.2 73.4 '
-      +     'A 20 20 0 1 1 55.3 21.0 Z"/>'
-      // 锤子：锤头 + 柄（整体向右上倾斜，柄斜向左下）
-      +   '<g transform="translate(80,24) rotate(-45)">'
-      +     '<rect x="-18" y="-24" width="36" height="15" rx="3"/>'
-      +     '<rect x="-7" y="-9" width="14" height="40" rx="3"/>'
-      +   '</g>'
+    // 五星红旗（标准 30×20 网格，红底 + 左上 1 大星 + 4 小星，四小星各一角指向大星中心）
+    const Y = '#ffde00';
+    function starPts(cx, cy, R, rot) {
+      const r = R * 0.381966; // sin18°/sin54°，正五角星凹角半径
+      let s = '';
+      for (let i = 0; i < 5; i++) {
+        const ao = rot + i * 2 * Math.PI / 5;
+        const ai = ao + Math.PI / 5;
+        s += (cx + Math.cos(ao) * R).toFixed(3) + ',' + (cy + Math.sin(ao) * R).toFixed(3) + ' '
+          + (cx + Math.cos(ai) * r).toFixed(3) + ',' + (cy + Math.sin(ai) * r).toFixed(3) + ' ';
+      }
+      return s.trim();
+    }
+    const big = starPts(5, 5, 3, -Math.PI / 2);
+    const small = [[10, 2], [12, 4], [12, 7], [10, 9]].map(function (p) {
+      return starPts(p[0], p[1], 1, Math.atan2(5 - p[1], 5 - p[0]));
+    });
+    return '<svg viewBox="0 0 30 20" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'
+      + '<rect width="30" height="20" fill="#de2910"/>'
+      + '<g fill="' + Y + '">'
+      +   '<polygon points="' + big + '"/>'
+      +   small.map(function (p) { return '<polygon points="' + p + '"/>'; }).join('')
       + '</g>'
       + '</svg>';
   }
