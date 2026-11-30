@@ -105,6 +105,57 @@
   #victory.pla .big { color: var(--pla); }
   #victory.kmt .big { color: var(--kmt); }
 
+  /* 开始界面 */
+  #start {
+    position: absolute; inset: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(1200px 600px at 18% 30%, rgba(47,93,158,.22), transparent 60%),
+      radial-gradient(1200px 600px at 82% 30%, rgba(176,58,46,.22), transparent 60%),
+      radial-gradient(1400px 800px at 50% 120%, rgba(224,192,96,.10), transparent 55%),
+      linear-gradient(180deg, #16130f 0%, #100d0a 60%, #14110c 100%);
+    color: var(--text); user-select: none; overflow: hidden;
+  }
+  #start .inner { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  #start .flags { display: flex; align-items: center; gap: 26px; margin-bottom: 30px; }
+  #start .flag {
+    width: 150px; height: 105px; border-radius: 4px; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(232,226,210,.12);
+    animation: flagFloat 4s ease-in-out infinite;
+  }
+  #start .flag svg { display: block; width: 100%; height: 100%; }
+  #start .flag.right { animation-delay: -2s; }
+  @keyframes flagFloat { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
+  #start .vs { font-size: 26px; font-weight: 900; color: #6a5a3a; letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  #start .title { font-size: 72px; font-weight: 900; letter-spacing: 14px; margin-bottom: 6px; line-height: 1; }
+  #start .title .guo { color: #5aa0f0; text-shadow: 0 0 26px rgba(90,160,240,.55); }
+  #start .title .gong { color: #f05a4a; text-shadow: 0 0 26px rgba(240,90,74,.55); }
+  #start .title .rest { color: #e8e2d2; text-shadow: 0 0 18px rgba(232,226,210,.35); }
+  #start .sub { font-size: 15px; letter-spacing: 8px; color: var(--text-dim); margin-bottom: 40px; }
+  #start .sub b { color: var(--accent); font-weight: 700; }
+  #start .start-btn {
+    padding: 16px 64px; border-radius: 40px; font-size: 21px; font-weight: 800;
+    letter-spacing: 10px; cursor: pointer; font-family: inherit; color: #1a1408;
+    background: linear-gradient(180deg, #f0d080, #c9a24a); border: none;
+    box-shadow: 0 8px 26px rgba(0,0,0,.5), 0 0 30px rgba(224,192,96,.35), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .15s, box-shadow .15s;
+  }
+  #start .start-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(0,0,0,.55), 0 0 44px rgba(224,192,96,.55), inset 0 1px 0 rgba(255,255,255,.5); }
+  /* 剧本选择 */
+  #scenarioMenu { display: none; flex-direction: column; gap: 12px; margin-top: 28px; width: min(340px, 80vw); }
+  #scenarioMenu.show { display: flex; }
+  #scenarioMenu .scenario {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 15px 20px; border-radius: 10px; border: 1px solid var(--panel-border);
+    background: rgba(20,18,14,.8); cursor: pointer; transition: all .15s;
+    animation: fadeUp .35s ease both;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  #scenarioMenu .scenario .name { font-size: 17px; font-weight: 700; }
+  #scenarioMenu .scenario .date { font-size: 12px; color: var(--text-dim); }
+  #scenarioMenu .scenario.active:hover { border-color: var(--accent); box-shadow: 0 0 18px rgba(224,192,96,.3); transform: translateY(-2px); }
+  #scenarioMenu .scenario.locked { opacity: .45; cursor: not-allowed; }
+
   @media (max-width: 720px) {
     #panel { width: 220px; }
     #log { width: 250px; }
@@ -132,10 +183,35 @@
     #combat { width: calc(100vw - 24px); max-width: 360px; padding: 16px; }
     #victory .big { font-size: 24px; }
     #victory .detail { font-size: 13px; max-width: 90vw; }
+    /* 开始界面移动端 */
+    #start .flags { gap: 14px; margin-bottom: 18px; }
+    #start .flag { width: 96px; height: 67px; }
+    #start .title { font-size: 46px; letter-spacing: 9px; }
+    #start .sub { font-size: 12px; letter-spacing: 4px; margin-bottom: 26px; }
+    #start .start-btn { padding: 13px 44px; font-size: 17px; letter-spacing: 6px; }
+    #start .vs { font-size: 20px; }
   }
 </style>
 </head>
 <body>
+<div id="start">
+  <div class="inner">
+    <div class="flags">
+      <div class="flag" id="flagKmt"></div>
+      <div class="vs">VS</div>
+      <div class="flag right" id="flagPla"></div>
+    </div>
+    <h1 class="title"><span class="guo">国</span><span class="gong">共</span><span class="rest">内战</span></h1>
+    <p class="sub">淮海战役 · 兵棋推演</p>
+    <button class="start-btn" id="btnStart">开始游戏</button>
+    <div id="scenarioMenu">
+      <div class="scenario active" data-sc="huaihai"><span class="name">淮海战役</span><span class="date">1948.11.06 — 1949.01.09</span></div>
+      <div class="scenario locked"><span class="name">辽沈战役</span><span class="date">敬请期待</span></div>
+      <div class="scenario locked"><span class="name">平津战役</span><span class="date">敬请期待</span></div>
+    </div>
+  </div>
+</div>
+
 <canvas id="map"></canvas>
 
 <div id="hud">
@@ -855,6 +931,57 @@
     if (e.touches.length === 0) { touch = null; pinch = null; }
   }, { passive: false });
 
+  // ---------- 开始界面 ----------
+  function kmtFlagSvg() {
+    // 青天白日满地红：红底 + 左上蓝底 + 12 道白日光
+    const cx = 50, cy = 35, R = 26, r = 9;
+    let rays = '';
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30 - 90) * Math.PI / 180;
+      const a1 = a - Math.PI / 12, a2 = a + Math.PI / 12;
+      const x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
+      const x2 = cx + Math.cos(a2) * r, y2 = cy + Math.sin(a2) * r;
+      const xt = cx + Math.cos(a) * R, yt = cy + Math.sin(a) * R;
+      rays += '<polygon points="' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' '
+        + x2.toFixed(1) + ',' + y2.toFixed(1) + ' ' + xt.toFixed(1) + ',' + yt.toFixed(1) + '"/>';
+    }
+    return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">'
+      + '<rect width="200" height="140" fill="#de2910"/>'
+      + '<rect width="100" height="70" fill="#003c9c"/>'
+      + '<g fill="#fff">' + rays + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></g>'
+      + '</svg>';
+  }
+  function plaFlagSvg() {
+    // 红旗 + 黄色镰刀锤子（镰刀刃大弧 + 柄；锤子斜 45°）
+    return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">'
+      + '<rect width="200" height="140" fill="#de2910"/>'
+      + '<g fill="none" stroke="#f7d10b" stroke-width="7" stroke-linecap="round">'
+      +   '<path d="M 14 8 A 16 16 0 1 1 34 30"/>'
+      +   '<path d="M 34 30 L 46 40"/>'
+      + '</g>'
+      + '<g fill="#f7d10b" transform="rotate(-45 30 22)">'
+      +   '<rect x="22" y="8" width="20" height="8" rx="2"/>'
+      +   '<rect x="29" y="16" width="6" height="22" rx="2"/>'
+      + '</g>'
+      + '</svg>';
+  }
+  function initStartScreen() {
+    document.getElementById('flagKmt').innerHTML = kmtFlagSvg();
+    document.getElementById('flagPla').innerHTML = plaFlagSvg();
+    const btn = document.getElementById('btnStart');
+    const menu = document.getElementById('scenarioMenu');
+    const start = document.getElementById('start');
+    btn.addEventListener('click', function () {
+      btn.style.display = 'none';
+      menu.classList.add('show');
+    });
+    menu.querySelectorAll('.scenario.active').forEach(function (sc) {
+      sc.addEventListener('click', function () {
+        start.style.display = 'none';
+      });
+    });
+  }
+
   // ---------- 启动 ----------
   window.addEventListener('error', function (e) {
     try { document.title = 'ERR: ' + e.message + ' @' + e.lineno; } catch (_) {}
@@ -872,6 +999,7 @@
     oy = zy - z0.y * scale;
   }
   renderHud(); renderPanel(); renderLog(); draw();
+  initStartScreen();
 })();
 </script>
 </body>
