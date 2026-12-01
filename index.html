@@ -176,6 +176,29 @@
   @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   #start .credit { position: absolute; bottom: 15px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: 2px; color: rgba(184,176,160,.4); }
 
+  /* 阵营 / 难度选择 */
+  #setupMenu { display: none; flex-direction: column; align-items: center; gap: 12px; margin-top: 26px; width: min(420px, 86vw); animation: fadeUp .45s ease both; }
+  #setupMenu.show { display: flex; }
+  #setupMenu .setup-label { font-size: 12.5px; letter-spacing: 6px; color: var(--text-dim); margin-top: 4px; }
+  #setupMenu .row { display: flex; gap: 12px; justify-content: center; }
+  #setupMenu .opt {
+    padding: 10px 22px; border-radius: 9px; border: 1px solid var(--panel-border);
+    background: rgba(20,18,14,.85); color: var(--text); font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all .15s; letter-spacing: 2px; user-select: none;
+  }
+  #setupMenu .opt:hover { border-color: var(--accent); }
+  #setupMenu .opt.sel { border-color: var(--accent); background: #2c2416; color: #ffe9b0; box-shadow: 0 0 16px rgba(224,192,96,.35); }
+  #setupMenu .opt.camp.pla.sel { border-color: var(--pla); background: rgba(176,58,46,.28); color: #ffd0c8; box-shadow: 0 0 16px rgba(176,58,46,.4); }
+  #setupMenu .opt.camp.kmt.sel { border-color: var(--kmt); background: rgba(47,93,158,.28); color: #c0d4ff; box-shadow: 0 0 16px rgba(47,93,158,.4); }
+  #setupMenu .begin-btn {
+    margin-top: 14px; padding: 14px 56px; border-radius: 40px; font-size: 19px; font-weight: 800;
+    letter-spacing: 8px; cursor: pointer; font-family: inherit; color: #1a1408;
+    background: linear-gradient(180deg, #f0d080, #c9a24a); border: none;
+    box-shadow: 0 8px 26px rgba(0,0,0,.5), 0 0 30px rgba(224,192,96,.35), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .15s, box-shadow .15s;
+  }
+  #setupMenu .begin-btn:hover { transform: translateY(-2px); }
+
   @media (max-width: 720px) {
     #panel { width: 220px; }
     #log { width: 250px; }
@@ -223,7 +246,7 @@
   <div class="inner">
     <div class="eyebrow">兵棋推演 · 1948</div>
     <h1 class="title"><span class="guo">国</span><span class="gong">共</span><span class="rest">内战</span></h1>
-    <p class="sub">淮海战役 · 热座双人 · 师级推演</p>
+    <p class="sub">淮海战役 · 人机对战 · 师级推演</p>
     <div class="flags">
       <div class="flag-col">
         <div class="flag" id="flagKmt"></div>
@@ -243,8 +266,22 @@
         <span class="desc">徐州 · 碾庄 · 双堆集 · 陈官庄</span>
       </div>
     </div>
+    <div id="setupMenu">
+      <div class="setup-label">选 择 阵 营</div>
+      <div class="row">
+        <div class="opt camp pla" data-side="pla">解 放 军</div>
+        <div class="opt camp kmt" data-side="kmt">国 军</div>
+      </div>
+      <div class="setup-label" style="margin-top:14px">AI 难 度</div>
+      <div class="row">
+        <div class="opt diff" data-diff="normal">普 通</div>
+        <div class="opt diff" data-diff="hard">困 难</div>
+        <div class="opt diff" data-diff="hotseat">双 人</div>
+      </div>
+      <button class="begin-btn" id="btnBegin">开 始 对 局</button>
+    </div>
   </div>
-  <div class="credit">热座双人 · 无 AI · 浏览器直开</div>
+  <div class="credit">人机对战 / 双人热座 · 浏览器直开</div>
 </div>
 
 <canvas id="map"></canvas>
@@ -677,12 +714,13 @@
   function renderHud() {
     document.getElementById('turn').innerHTML = '第 ' + state.turn + ' 回合<span class="tdate"> · ' + G.dateOf(state.turn) + '</span>';
     const ph = document.getElementById('phase');
-    ph.textContent = state.phase === 'pla' ? '解放军行动' : '国军行动';
     ph.className = 'phase ' + state.phase;
     const side = state.phase;
     const left = G.SUPPORT_CHARGES[side] - (state.supportUsed[side] || 0);
     document.getElementById('support').innerHTML = '支援 <b>' + left + '</b>';
-    document.getElementById('endBtn').disabled = state.status !== 'playing';
+    const aiTurn = state.aiSide && state.phase === state.aiSide;
+    document.getElementById('endBtn').disabled = state.status !== 'playing' || aiTurn;
+    ph.textContent = aiTurn ? (state.phase === 'pla' ? '解放军（AI）行动' : '国军（AI）行动') : (state.phase === 'pla' ? '解放军行动' : '国军行动');
   }
 
   function renderPanel() {
@@ -741,9 +779,10 @@
   }
 
   function afterMutate() {
-    if (state.status !== 'playing') showVictory();
+    if (state.status !== 'playing') { showVictory(); stopAi(); }
     else hideCombat();
     renderHud(); renderPanel(); renderLog(); draw();
+    kickAi();
   }
 
   // ---------- 战斗面板 ----------
@@ -804,16 +843,20 @@
     v.style.display = 'flex';
   }
   document.getElementById('vRestart').onclick = function () {
-    state = G.newGame();
+    // 回到开始界面，重新选阵营/难度
     document.getElementById('victory').style.display = 'none';
-    stackPick = { key: null, idx: 0 };
-    afterMutate();
+    document.getElementById('start').style.display = 'flex';
+    document.getElementById('btnStart').style.display = '';
+    document.getElementById('scenarioMenu').classList.remove('show');
+    document.getElementById('setupMenu').classList.remove('show');
+    startEmbers();
   };
 
   // ---------- 交互 ----------
   function onHexClick(c, r) {
     if (state.status !== 'playing') return;
     if (state.pending) return;
+    if (state.aiSide && state.phase === state.aiSide) return; // AI 回合玩家不可操作
     const own = state.selected && state.selected.side === state.phase && !state.selected.destroyed ? state.selected : null;
     const k = K(c, r);
     // 1. 移动
@@ -1015,22 +1058,84 @@
       + '</g>'
       + '</svg>';
   }
+  // 阵营/难度选择状态
+  let setup = { side: 'pla', diff: 'normal' };
   function initStartScreen() {
     document.getElementById('flagKmt').innerHTML = kmtFlagSvg();
     document.getElementById('flagPla').innerHTML = plaFlagSvg();
     const btn = document.getElementById('btnStart');
     const menu = document.getElementById('scenarioMenu');
+    const setupMenu = document.getElementById('setupMenu');
     const start = document.getElementById('start');
     btn.addEventListener('click', function () {
       btn.style.display = 'none';
       menu.classList.add('show');
     });
-    menu.querySelectorAll('.scenario.active').forEach(function (sc) {
-      sc.addEventListener('click', function () {
-        start.style.display = 'none';
-        stopEmbers();
+    // 阵营选择
+    setupMenu.querySelectorAll('.camp').forEach(function (el) {
+      el.addEventListener('click', function () {
+        setup.side = el.getAttribute('data-side');
+        setupMenu.querySelectorAll('.camp').forEach(x => x.classList.toggle('sel', x === el));
       });
     });
+    // 难度选择
+    setupMenu.querySelectorAll('.diff').forEach(function (el) {
+      el.addEventListener('click', function () {
+        setup.diff = el.getAttribute('data-diff');
+        setupMenu.querySelectorAll('.diff').forEach(x => x.classList.toggle('sel', x === el));
+      });
+    });
+    // 开始对局
+    document.getElementById('btnBegin').addEventListener('click', function () {
+      start.style.display = 'none';
+      stopEmbers();
+      startGame(setup);
+    });
+    menu.querySelectorAll('.scenario.active').forEach(function (sc) {
+      sc.addEventListener('click', function () {
+        menu.classList.remove('show');
+        // 默认选中解放军 + 普通
+        setup = { side: 'pla', diff: 'normal' };
+        setupMenu.querySelectorAll('.camp').forEach(x => x.classList.toggle('sel', x.getAttribute('data-side') === 'pla'));
+        setupMenu.querySelectorAll('.diff').forEach(x => x.classList.toggle('sel', x.getAttribute('data-diff') === 'normal'));
+        setupMenu.classList.add('show');
+      });
+    });
+  }
+
+  // 开始新对局（按阵营/难度）
+  function startGame(cfg) {
+    const playerSide = cfg.side;                       // 玩家阵营
+    let aiSide = cfg.diff === 'hotseat' ? null : (playerSide === 'pla' ? 'kmt' : 'pla');
+    let difficulty = cfg.diff === 'hotseat' ? 'normal' : cfg.diff;
+    state = G.newGame({ playerSide, aiSide, difficulty });
+    stackPick = { key: null, idx: 0 };
+    stopAi();
+    document.getElementById('victory').style.display = 'none';
+    afterMutate();
+    kickAi();
+  }
+
+  // ---------- AI 驱动 ----------
+  let aiTimer = null;
+  function aiStep() {
+    aiTimer = null;
+    if (state.status !== 'playing' || !state.aiSide || state.phase !== state.aiSide) return;
+    const seq = G.aiNextAction(state);
+    if (!seq || !seq.length) return;
+    for (const act of seq) G.reducer(state, act);
+    afterMutate();
+    if (state.status === 'playing' && state.phase === state.aiSide) {
+      aiTimer = setTimeout(aiStep, 320);
+    }
+  }
+  function kickAi() {
+    if (state.status !== 'playing' || !state.aiSide || state.phase !== state.aiSide) return;
+    if (aiTimer) return;
+    aiTimer = setTimeout(aiStep, 320);
+  }
+  function stopAi() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
   }
 
   // ---------- 火星粒子背景 ----------

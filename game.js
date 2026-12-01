@@ -630,6 +630,86 @@
     return { over: false };
   }
 
+  // ==================== AI ====================
+  // 返回 AI 方（state.phase 方）应执行的动作数组；轮到玩家时返回 null
+  // 难度：normal 保守（攻击阈值高、慎用支援），hard 激进（阈值低、积极支援）
+  function aiNextAction(state) {
+    if (state.status !== 'playing') return null;
+    const side = state.phase;
+    const hard = state.difficulty === 'hard';
+    const enemy = side === 'pla' ? 'kmt' : 'pla';
+    const notDone = activeUnits(state.units).filter(u => u.side === side && !u.moved && !u.attacked);
+    if (!notDone.length) return [{ type: 'END_PHASE' }];
+
+    const atkThr = side === 'pla' ? (hard ? 1.2 : 1.5) : (hard ? 1.1 : 1.3);
+
+    // 1) 政治攻势（仅解放军，目标士气低落的国军）
+    if (side === 'pla') {
+      for (const u of notDone) {
+        const ts = attackTargets(u, state.units).filter(t => t.morale < (hard ? 60 : 45));
+        if (ts.length) {
+          ts.sort((a, b) => a.morale - b.morale);
+          return [{ type: 'SELECT', id: u.id }, { type: 'POLITICAL', targetId: ts[0].id }];
+        }
+      }
+    }
+
+    // 2) 攻击：找全局最优攻击（含是否用支援）
+    let best = null;
+    for (const u of notDone) {
+      for (const t of attackTargets(u, state.units)) {
+        const attackers = attackersFor(t, state.units).slice(0, 4);
+        const pv = combatPreview(attackers, t, false);
+        const pvSup = combatPreview(attackers, t, true);
+        let useSupport = false, odds;
+        if (pv.odds >= atkThr) { odds = pv.odds; }
+        else if (pvSup.odds >= atkThr) { useSupport = true; odds = pvSup.odds; }
+        else continue;
+        if (!best || odds > best.odds) best = { u, t, useSupport, odds };
+      }
+    }
+    if (best) {
+      const seq = [
+        { type: 'SELECT', id: best.u.id },
+        { type: 'BEGIN_ATTACK', targetId: best.t.id },
+      ];
+      if (best.useSupport) seq.push({ type: 'SET_SUPPORT', on: true });
+      seq.push({ type: 'ROLL_COMBAT' });
+      return seq;
+    }
+
+    // 3) 移动：逐单位向目标靠拢
+    for (const u of notDone) {
+      const reach = computeReach(u, state.units);
+      if (!reach || reach.size <= 1) continue;
+      const goal = side === 'pla' ? nearestMainEnemy(state.units, u) : XUZHOU;
+      let bestCell = null, bestScore = Infinity;
+      for (const [k, cell] of reach) {
+        if (k === K(u.c, u.r)) continue;
+        const c = +k.split(',')[0], r = +k.split(',')[1];
+        let score = hexDistance({ c, r }, goal);
+        score -= defenseTerrain(c, r) * (side === 'kmt' ? 2 : 0.5); // 国军偏好据守
+        if (cell.riverCross) score += hard ? 0.5 : 1.5;             // 渡河风险
+        if (score < bestScore) { bestScore = score; bestCell = { c, r }; }
+      }
+      if (bestCell) return [{ type: 'SELECT', id: u.id }, { type: 'MOVE', c: bestCell.c, r: bestCell.r }];
+    }
+
+    return [{ type: 'END_PHASE' }];
+  }
+
+  // 距 u 最近的国军三大主力集团单位位置（解放军追击目标）
+  function nearestMainEnemy(units, u) {
+    let best = null, bd = Infinity;
+    for (const e of activeUnits(units)) {
+      if (e.side !== 'kmt') continue;
+      if (e.group !== 'corps7' && e.group !== 'corps12' && e.group !== 'duyu') continue;
+      const d = hexDistance(u, e);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best ? { c: best.c, r: best.r } : XUZHOU;
+  }
+
   // ==================== 状态机 ====================
   function dateOf(turn) {
     const d = new Date(1948, 10, 6); // 1948-11-06
@@ -637,11 +717,17 @@
     return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
   }
 
-  function newGame() {
+  function newGame(opts) {
+    opts = opts || {};
     const units = makeUnits();
+    const playerSide = opts.playerSide || 'pla';
+    const aiSide = opts.aiSide || null;   // null = 热座双人无 AI
     return {
       turn: 1,
       phase: 'pla',              // 每回合解放军先行动
+      playerSide,
+      aiSide,                    // AI 阵营（对面），null=热座
+      difficulty: opts.difficulty || 'normal',
       units,
       log: [{ id: 1, text: '1948 年 11 月 6 日，淮海战役爆发。解放军先手。' }],
       logSeq: 2,
@@ -791,5 +877,7 @@
     groupLeft, checkWin, dateOf,
     // 状态机
     newGame, reducer, ACTIONS, beginPhase,
+    // AI
+    aiNextAction,
   };
 });
